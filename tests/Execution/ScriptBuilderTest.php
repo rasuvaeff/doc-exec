@@ -253,4 +253,31 @@ final class ScriptBuilderTest
 
         Assert::string($script->source)->contains("'it\\'s here'");
     }
+
+    public function aStrictTypesDeclarationIsDroppedAndTheRestOfTheBlockIsKept(): void
+    {
+        $script = $this->build("declare(strict_types=1);\n\$a = 1;");
+
+        Assert::same(\count($script->slots), 1);
+        Assert::same($script->slots[0]->statement->code, '$a = 1;');
+    }
+
+    public function blocksAfterAnUnparsableOneAreStillBuilt(): void
+    {
+        $script = (new ScriptBuilder())->build([
+            new CodeBlock(file: 'a.md', ordinal: 0, startLine: 1, code: '$a = ;', scopeKey: ''),
+            new CodeBlock(file: 'a.md', ordinal: 1, startLine: 5, code: '$b = 2;', scopeKey: ''),
+        ], '/tmp/autoload.php');
+
+        Assert::same(\count($script->blockFailures), 1);
+        Assert::same(\count($script->slots), 1);
+        Assert::same($script->slots[0]->statement->code, '$b = 2;');
+    }
+
+    public function theThrowsMarkerRendersTheExactSubstringCheck(): void
+    {
+        $script = $this->build("throw new RuntimeException('boom'); // throws RuntimeException | boom");
+
+        Assert::string($script->source)->contains("str_contains(\$__docexec_e->getMessage(), 'boom')");
+    }
 }
