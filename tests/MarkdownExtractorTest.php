@@ -408,4 +408,35 @@ final class MarkdownExtractorTest
         yield 'windows' => ["\r\n"];
         yield 'classic mac' => ["\r"];
     }
+
+    #[DataProvider('scopeKeyProvider')]
+    public function theScopeKeyIsTheHeadingLineAndItsTrimmedText(string $prologue, string $scopeKey): void
+    {
+        $blocks = (new MarkdownExtractor())->extract($prologue . "\n\n```php doc-exec\n\$a = 1;\n```", 'scope.md');
+
+        Assert::same(\count($blocks), 1);
+        Assert::same($blocks[0]->scopeKey, $scopeKey);
+    }
+
+    public static function scopeKeyProvider(): iterable
+    {
+        yield 'atx heading with trailing spaces' => ['## Usage  ', '1:Usage'];
+        yield 'setext heading with surrounding spaces' => [" Title here  \n=====", '2:Title here'];
+        yield 'underline below a blank line' => ["   \n-----", ''];
+        yield 'text before the underline' => ["intro\nx ---", ''];
+        yield 'text after the underline' => ["intro\n--- x", ''];
+    }
+
+    public function anInlineRunOfBackticksDoesNotOpenAFence(): void
+    {
+        Assert::same((new MarkdownExtractor())->extract("Write ```php doc-exec\n\$a = 1;\n", 'inline.md'), []);
+    }
+
+    public function aFenceAtTheEndOfACodeLineDoesNotCloseTheBlock(): void
+    {
+        $blocks = (new MarkdownExtractor())->extract("```php doc-exec\n// ends with ```\n\$a = 1;\n```", 'inline.md');
+
+        Assert::same(\count($blocks), 1);
+        Assert::same($blocks[0]->code, "// ends with ```\n\$a = 1;");
+    }
 }

@@ -173,8 +173,9 @@ make release-check
 
 ## Mutation testing
 
-`make mutation` runs Infection with `minMsi: 89`, measured rather than picked:
-545 mutants, 491 killed by the suite, 1 by timeout, 53 escaped, **0 skipped**.
+`make mutation` runs Infection with `--with-uncovered` and `minMsi: 89`,
+measured rather than picked: 564 mutants, 514 killed by the suite, 1 by timeout,
+32 escaped, 11 not covered, 6 ignored, **0 skipped** — an overall MSI of 92%.
 
 Three things about that number are worth knowing before you change it:
 
@@ -183,7 +184,8 @@ Three things about that number are worth knowing before you change it:
   `src/Execution/` was unkillable no matter how thoroughly `DocExecTest`
   exercised that code end to end, and the reported MSI was computed over a
   pool that silently excluded them. If you add a class, add a test class with
-  its `#[Covers]`, or its mutants join the same blind spot.
+  its `#[Covers]`: under `--with-uncovered` its mutants count as Not Covered and
+  pull the MSI down.
 - **`timeout: 90` in `infection.json5` is load-bearing.** The suite contains
   real wall-clock waits — a block that never finishes has to actually outlive
   its budget — so under the default 10 seconds 77 mutants came back *skipped*
@@ -195,9 +197,10 @@ Three things about that number are worth knowing before you change it:
   `timeoutSeconds` instead of the 30-second default, so a mutant that breaks
   the deadline dies quickly instead of dragging the whole run.
 
-The 53 that escape are dominated by mutations that cannot change behaviour:
+The 32 that escape are dominated by mutations that cannot change behaviour:
 the poll interval used while waiting for the child shifted by one, `+`/`-` one
 inside regex quantifiers that still match the same language, and concatenation
-order in strings that are compared as a whole. Do not silence them with an
+order in strings that are compared as a whole. The 6 ignored are parameter
+defaults on signature lines, which no test can cover. Do not silence others with an
 ignore list — they are visible on purpose, and an ignore entry would also hide
 a future mutation at the same line that does matter.

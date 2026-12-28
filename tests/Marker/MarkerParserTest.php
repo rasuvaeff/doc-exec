@@ -213,4 +213,23 @@ final class MarkerParserTest
     {
         Assert::same((new MarkerParser())->parse('skipping the cache')->type, MarkerType::None);
     }
+
+    public function theExpressionStartsRightAfterTheArrow(): void
+    {
+        Assert::same((new MarkerParser())->parse('=>12')->expression, '12');
+    }
+
+    #[DataProvider('keywordInsideProseProvider')]
+    public function aKeywordEndingOrPrefixingProseIsNotAMarker(string $comment): void
+    {
+        Assert::same((new MarkerParser())->parse($comment)->type, MarkerType::None);
+    }
+
+    public static function keywordInsideProseProvider(): iterable
+    {
+        yield 'throws with a class at the end' => ['this throws RuntimeException'];
+        yield 'bare throws at the end' => ['this never throws'];
+        yield 'bare outputs at the end' => ['compare the outputs'];
+        yield 'word starting with outputs' => ['outputsomething'];
+    }
 }
