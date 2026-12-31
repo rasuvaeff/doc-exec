@@ -131,7 +131,7 @@ final class MarkerParserTest
 
     public static function trailingContentProvider(): iterable
     {
-        yield 'throws with a fqcn' => ['throws \\Rasuvaeff\\DocExec\\Cli\\UsageError', MarkerType::Throws];
+        yield 'throws with a fqcn' => ['throws \\' . \Rasuvaeff\DocExec\Cli\UsageError::class, MarkerType::Throws];
         yield 'outputs multiline' => ["outputs first\nsecond", MarkerType::Outputs];
     }
 
